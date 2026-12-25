@@ -38,7 +38,11 @@ const refuse = (message) => {
 export function readForm(body) {
 	if (typeof body !== 'string' || !body.trim()) return null;
 	if (body.length > MAX_BODY) refuse(`This is too long. The whole form can have ${MAX_BODY} characters.`);
-	const parts = body.replace(/\r\n?/g, '\n').split(/^### (.*)$/m);
+	const parts = body
+		.replace(/\r\n?/g, '\n')
+		// Some agents sign what they send
+		.replace(/\n---\n[^#]{0,200}$/, '')
+		.split(/^### (.*)$/m);
 	if (parts[0].trim() || parts.length < 3) return null;
 	const answers = {};
 	for (let i = 1; i < parts.length; i += 2) {

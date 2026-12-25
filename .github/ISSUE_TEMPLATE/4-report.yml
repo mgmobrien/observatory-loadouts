@@ -1,0 +1,22 @@
+name: Report a line
+description: Tell us about spam, an attack on someone, private details or a fake.
+title: "Report a line"
+body:
+  - type: markdown
+    attributes:
+      value: This report will be public. If it has private details in it, [write to us](https://system3.md/contact) instead.
+  - type: input
+    id: line
+    attributes:
+      label: Which line?
+      description: The plugin, and the GitHub name next to the line.
+    validations:
+      required: true
+  - type: dropdown
+    id: wrong
+    attributes:
+      label: What is wrong with it?
+      description: We don’t remove a line for being negative.
+      options: ["It is spam", "It attacks someone", "It has private details in it", "It is fake"]
+    validations:
+      required: true

@@ -1,0 +1,35 @@
+name: I stopped using a plugin
+description: Say why, and what you use instead.
+title: "I stopped using a plugin"
+body:
+  - type: markdown
+    attributes:
+      value: Your GitHub name and what you write will be public, here and on [Observatory](https://observatory.md). You can change or remove it at any time.
+  - type: input
+    id: plugin
+    attributes:
+      label: Plugin
+      description: Its id, which is the last part of its address on observatory.md/plugins.
+      placeholder: dataview
+    validations:
+      required: true
+  - type: textarea
+    id: why
+    attributes:
+      label: Why did you stop using it?
+      description: Up to 280 characters, in plain words. Leave out links and private details.
+      placeholder: My vault got slow with about 5,000 notes, and Bases does what I need.
+    validations:
+      required: true
+  - type: input
+    id: instead
+    attributes:
+      label: What do you use instead?
+      description: You can leave it empty.
+  - type: dropdown
+    id: maker
+    attributes:
+      label: Do you help make this plugin?
+      description: You are welcome either way. We mark lines from makers and don’t count them.
+      options: ["No", "Yes"]
+      default: 0

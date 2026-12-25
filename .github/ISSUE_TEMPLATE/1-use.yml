@@ -1,0 +1,36 @@
+name: I use a plugin
+description: Say what you use it for and why you picked it.
+title: "I use a plugin"
+body:
+  - type: markdown
+    attributes:
+      value: Your GitHub name and what you write will be public, here and on [Observatory](https://observatory.md). You can change or remove it at any time.
+  - type: input
+    id: plugin
+    attributes:
+      label: Plugin
+      description: Its id, which is the last part of its address on observatory.md/plugins.
+      placeholder: dataview
+    validations:
+      required: true
+  - type: textarea
+    id: why
+    attributes:
+      label: What do you use it for, and why this one?
+      description: Up to 280 characters, in plain words. Leave out links and private details.
+      placeholder: I list every meeting note from the last month in one table. Bases couldn’t group them the way I need.
+    validations:
+      required: true
+  - type: input
+    id: since
+    attributes:
+      label: Since when?
+      description: A year or a month. You can leave it empty.
+      placeholder: 2024-03
+  - type: dropdown
+    id: maker
+    attributes:
+      label: Do you help make this plugin?
+      description: You are welcome either way. We mark lines from makers and don’t count them.
+      options: ["No", "Yes"]
+      default: 0

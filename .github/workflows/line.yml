@@ -1,0 +1,23 @@
+name: Check a line
+run-name: "Check issue ${{ github.event.issue.number }}"
+
+# Runs our own code from main on each new issue. The issue is read from a file, never put in a command.
+on:
+  issues:
+    types: [opened]
+
+permissions:
+  contents: write # to save lines.json
+  issues: write # to answer and close
+
+jobs:
+  line:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+      - run: node check/run.mjs
+        env:
+          GITHUB_TOKEN: ${{ github.token }}

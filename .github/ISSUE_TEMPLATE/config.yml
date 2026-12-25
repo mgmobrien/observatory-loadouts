@@ -1,0 +1,5 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Something else
+    url: https://observatory.md/requests
+    about: Tell us what looks wrong or what is missing on Observatory.

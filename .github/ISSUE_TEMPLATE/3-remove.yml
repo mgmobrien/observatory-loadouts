@@ -1,0 +1,12 @@
+name: Take my line off
+description: Remove a line that you added.
+title: "Take my line off"
+body:
+  - type: input
+    id: plugin
+    attributes:
+      label: Plugin to take your line off
+      description: The plugin’s id, which is the last part of its address on observatory.md/plugins.
+      placeholder: dataview
+    validations:
+      required: true

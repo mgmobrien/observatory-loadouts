@@ -8,6 +8,7 @@ import { MAX_PER_DAY, Refusal, addLine, checkAccount, readSubmission, toFile } f
 
 const FILE = 'lines.json';
 const SITE = 'https://observatory.md';
+const FORMS = 'https://github.com/mgmobrien/observatory-loadouts/issues';
 
 export function github(token, repository, fetcher = fetch) {
 	return async (path, { method = 'GET', body, accept = 'application/vnd.github+json' } = {}) => {
@@ -53,7 +54,7 @@ export async function handle({ issue, api, pluginExists, now = new Date(), wait 
 		// Reports are for us to read
 		if (sent?.kind === 'report') return 'report';
 		if (!sent)
-			throw new Refusal(`This isn’t one of our forms. [Choose one here](../issues/new/choose), or see how agents can send a line at ${SITE}/loadouts.md.`);
+			throw new Refusal(`This isn’t one of our forms. [Choose one here](${FORMS}/new/choose), or see how agents can send a line at ${SITE}/loadouts.md.`);
 
 		const user = await api(`/users/${encodeURIComponent(issue.user.login)}`);
 		if (user.id !== issue.user.id) throw new Refusal('Your GitHub name changed while we were reading this. Please send it again.');
@@ -79,7 +80,7 @@ export async function handle({ issue, api, pluginExists, now = new Date(), wait 
 			throw new Refusal('We don’t know a plugin with this id. It is the last part of the plugin’s address on observatory.md/plugins, such as dataview.');
 		await change(api, `Add a line about ${sent.plugin}`, (lines) => addLine(lines, sent, user, number, today), wait);
 		await answer(
-			`Thank you! Your line will be on [the plugin’s page](${SITE}/plugins/${sent.plugin}#who-uses-it) within a day. To change it, send the form again. To take it off, use [this form](../issues/new?template=3-remove.yml).`,
+			`Thank you! Your line will be on [the plugin’s page](${SITE}/plugins/${sent.plugin}#who-uses-it) within a day. To change it, send the form again. To take it off, use [this form](${FORMS}/new?template=3-remove.yml).`,
 			'completed'
 		);
 		return 'added';

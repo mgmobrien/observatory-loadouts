@@ -137,10 +137,30 @@ for (const [why, body] of Object.entries({
 }))
 	test(`refuses a loadout with ${why}`, () => assert.throws(() => read(body), Refusal));
 
+test('refuses a name with an @ anywhere, because GitHub would write to that person', () => {
+	for (const body of [
+		use('Thanks to @someone for this plugin'),
+		loadout('dataview: Thanks to (@someone) for this plugin'),
+		loadout(LIST, { purpose: 'Notes with @some-org/team every day' }),
+		`${loadout()}\n\n---\nSent for @someone`
+	])
+		assert.throws(() => read(body), Refusal);
+	assert.equal(read(use('I meet people @ noon and list them')).text, 'I meet people @ noon and list them');
+});
+
+test('doesn’t remind where someone was named later', async () => {
+	const { state, api } = fakeGitHub({
+		loadouts: [{ who: 'a', id: 1, date: '2026-10-01', issue: 1, plugins: PLUGINS, remind: true }],
+		bodies: { 1: 'Hello @someone' }
+	});
+	assert.deepEqual(await remind({ api, now: NOW, wait: async () => {} }), { due: 1, failed: 0 });
+	assert.deepEqual(state.comments, []);
+});
+
 test('a loadout can’t bring other questions', () => assert.equal(read(`${loadout()}\n\n${form({ use: GOOD })}`), null));
 
 /** GitHub, as far as run.mjs uses it */
-function fakeGitHub({ user = person(), lines = [], loadouts = [], recent = [], conflicts = 0, broken = false } = {}) {
+function fakeGitHub({ user = person(), lines = [], loadouts = [], bodies = {}, recent = [], conflicts = 0, broken = false } = {}) {
 	const state = { lines, loadouts, comments: [], commented: [], patches: [], saves: 0 };
 	const api = async (path, { method = 'GET', body } = {}) => {
 		if (path.startsWith('/users/')) return user;
@@ -156,6 +176,7 @@ function fakeGitHub({ user = person(), lines = [], loadouts = [], recent = [], c
 			return {};
 		}
 		if (path.startsWith('/issues?')) return recent;
+		if (/^\/issues\/\d+$/.test(path) && method === 'GET') return { body: bodies[path.split('/')[2]] ?? 'A loadout' };
 		if (path.endsWith('/comments')) return void state.comments.push(body.body), void state.commented.push(path);
 		if (method === 'PATCH') return void state.patches.push({ path, ...body });
 		throw new Error(`Unexpected ${method} ${path}`);

@@ -1,13 +1,14 @@
 /**
  * Runs once a week. People who said yes to a reminder get a comment on the issue with their loadout
- * when it is two months old, and GitHub sends them an email. Nobody else is ever written to, and we
- * never see an email address.
+ * when it is two months old, and GitHub sends them an email. GitHub also writes to
+ * people whose names stand in an issue with an @, so the check refuses those, and an issue that got
+ * one later is skipped. We never see an email address.
  *
  * GitHub switches off scheduled runs in a repository where nothing happened for 60 days. If that
  * happens, switch this one on again on the Actions page.
  */
 import { pathToFileURL } from 'node:url';
-import { toFile } from './check.mjs';
+import { namesSomeone } from './check.mjs';
 import { LOADOUTS, change, github } from './run.mjs';
 
 export const EVERY_DAYS = 60;
@@ -33,7 +34,12 @@ export async function remind({ api, now = new Date(), wait = (ms) => new Promise
 > Read https://observatory.md/loadouts.md, then send my loadout: the plugins I have turned on in Obsidian, why I use them, and what I stopped using.
 
 To stop these reminders, send it with “No” to the last question.`;
-		await api(`/issues/${issue}/comments`, { method: 'POST', body: { body } }).catch(() => failed++);
+		try {
+			if (namesSomeone((await api(`/issues/${issue}`)).body)) continue;
+			await api(`/issues/${issue}/comments`, { method: 'POST', body: { body } });
+		} catch {
+			failed++;
+		}
 	}
 	return { due: due.length, failed };
 }

@@ -17,12 +17,12 @@ A program reads the form and answers within a minute or so. It saves good lines 
 
 - Each person has one loadout, and one line for each plugin. Sending the form again replaces it.
 - A loadout lists the plugins you have turned on, with a reason for as many as you like. Your notes are never needed. Plugins that aren't in Obsidian's directory are shown by their id.
-- A line has up to 280 characters of plain text, without links or private details.
+- A line has up to 280 characters of plain text, without links, private details or an @ in front of a name.
 - Your GitHub account must be at least 30 days old.
 - Makers are welcome. Their lines are marked and not counted.
 - System 3 makes Observatory and the plugin Relay. People who work there only add lines about their own plugins, with the same mark. They can show a whole loadout, which says where they work, and its reasons don't go on other plugins' pages.
 
-If you say yes to a reminder, a comment under your loadout asks every two months whether it is still right, at most three times in a row. Nobody else gets one.
+If you say yes to a reminder, a comment under your loadout asks every two months whether it is still right, at most three times in a row. We only send these to people who asked.
 
 We remove spam, attacks on people, private details and fakes. We never remove a line for being negative, and that includes lines about Relay.
 

@@ -76,6 +76,9 @@ const SECRET = /\b(?:gh[oprsu]_|github_pat_|sk-|xox[abp]-|AKIA|AIza|eyJ)[\w-]{8,
 // Only words that have no use here. Everything else is left to people who report a line.
 const SLUR = /\b(?:n[i1]gg(?:er|a)s?|f[a4]gg?[o0]ts?|k[i1]kes?|tr[a4]nn(?:y|ies)|sp[i1]cs|ch[i1]nks?)\b/i;
 
+/** GitHub tells everyone who is named like this about the issue, and about every answer to it */
+export const namesSomeone = (text) => /(?<![\p{L}\d_])@[a-z\d]/iu.test(text ?? '');
+
 /** One line of plain text, or a refusal */
 export function cleanText(raw, { max, min = 1, what }) {
 	// Characters that turn text around or hide in it
@@ -183,6 +186,8 @@ export function readSubmission(body, today) {
 	if ('remove' in answers) return { kind: 'remove', plugin: pluginId(answers.remove) };
 	if ('removeLoadout' in answers)
 		return /^yes\b/i.test(answers.removeLoadout) ? { kind: 'remove-loadout' } : refuse('Choose “Yes” to take your loadout off.');
+	// In the whole form, because what an agent signs with isn't read as an answer
+	if (namesSomeone(body)) refuse('There is an @ in front of a name, and GitHub would write to that person. Leave the @ out.');
 	if ('plugins' in answers) return Object.keys(answers).every((field) => LOADOUT.includes(field)) ? readLoadout(answers, today) : null;
 	const lanes = ['use', 'left'].filter((lane) => lane in answers);
 	if (lanes.length !== 1 || !('plugin' in answers)) return null;

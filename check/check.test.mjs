@@ -102,19 +102,56 @@ test('one line for each person and plugin, by account and not by name', () => {
 	assert.equal(addLine([], read(form({ plugin: 'system3-relay', use: GOOD, maker: 'No' })), person({ login: 'dtkav' }), 1, TODAY)[0].maker, true);
 });
 
+const KNOWN = ['dataview', 'templater-obsidian', 'calendar', 'obsidian-kanban'];
+const LIST = 'dataview (since 2024-03): Lists last month’s meeting notes.\n- templater-obsidian\n\ncalendar: Opens the note for a day: any day.\nmy-own-plugin';
+const loadout = (plugins = LIST, more = {}) => form({ purpose: 'Meeting notes and a reading log.', plugins, stopped: '_No response_', ...more });
+const PLUGINS = [
+	{ id: 'dataview', since: '2024-03', why: 'Lists last month’s meeting notes.' },
+	{ id: 'templater-obsidian' },
+	{ id: 'calendar', why: 'Opens the note for a day: any day.' },
+	{ id: 'my-own-plugin' }
+];
+
+test('reads a loadout', () => {
+	assert.deepEqual(read(loadout()), { kind: 'loadout', purpose: 'Meeting notes and a reading log.', plugins: PLUGINS });
+	assert.deepEqual(read(loadout(LIST, { stopped: 'obsidian-kanban (until 2026-05): It kept losing cards.' })).stopped, [
+		{ id: 'obsidian-kanban', until: '2026-05', why: 'It kept losing cards.' }
+	]);
+	assert.deepEqual(read(form({ plugins: '```json\n[\n  "dataview",\n  "calendar"\n]\n```' })).plugins, [{ id: 'dataview' }, { id: 'calendar' }]);
+});
+
+for (const [why, body] of Object.entries({
+	'a link in a reason': loadout('dataview: See https://evil.example for more'),
+	'a key in a reason': loadout(`dataview: My key is ghp_${'a1B2'.repeat(9)}`),
+	'a link in the purpose': loadout(LIST, { purpose: 'Read all about it at evil.com today' }),
+	'words instead of ids': loadout('I use dataview and calendar'),
+	'a path': loadout('../../etc/passwd'),
+	'a plugin twice': loadout('dataview\ndataview'),
+	'a plugin in both lists': loadout(LIST, { stopped: 'dataview' }),
+	'a date to come': loadout('dataview (since 2027-05)'),
+	'a broken list': loadout('["dataview", '),
+	'a list of other things': loadout('[{"id": "dataview"}]'),
+	'too many': loadout(Array.from({ length: 401 }, (_, i) => `plugin-${i}`).join('\n')),
+	'too long': loadout('a '.repeat(30_000))
+}))
+	test(`refuses a loadout with ${why}`, () => assert.throws(() => read(body), Refusal));
+
+test('a loadout can’t bring other questions', () => assert.equal(read(`${loadout()}\n\n${form({ use: GOOD })}`), null));
+
 /** GitHub, as far as run.mjs uses it */
-function fakeGitHub({ user = person(), lines = [], recent = [], conflicts = 0, broken = false } = {}) {
-	const state = { lines, comments: [], patches: [], saves: 0 };
+function fakeGitHub({ user = person(), lines = [], loadouts = [], recent = [], conflicts = 0, broken = false } = {}) {
+	const state = { lines, loadouts, comments: [], patches: [], saves: 0 };
 	const api = async (path, { method = 'GET', body } = {}) => {
 		if (path.startsWith('/users/')) return user;
-		if (path === '/contents/lines.json' && method === 'GET') return { sha: `v${state.saves}` };
-		if (path.startsWith('/git/blobs/')) return toFile(state.lines);
-		if (path === '/contents/lines.json' && method === 'PUT') {
+		const [, file] = /^\/contents\/(lines|loadouts)\.json$/.exec(path) ?? [];
+		if (file && method === 'GET') return { sha: `v${state.saves}-${file}` };
+		if (path.startsWith('/git/blobs/')) return toFile(state[path.split('-')[1]]);
+		if (file && method === 'PUT') {
 			if (broken) throw Object.assign(new Error('down'), { status: 500 });
 			if (conflicts-- > 0) throw Object.assign(new Error('conflict'), { status: 409 });
-			assert.equal(body.sha, `v${state.saves}`);
+			assert.equal(body.sha, `v${state.saves}-${file}`);
 			state.saves++;
-			state.lines = JSON.parse(Buffer.from(body.content, 'base64').toString());
+			state[file] = JSON.parse(Buffer.from(body.content, 'base64').toString());
 			return {};
 		}
 		if (path.startsWith('/issues?')) return recent;
@@ -123,7 +160,7 @@ function fakeGitHub({ user = person(), lines = [], recent = [], conflicts = 0, b
 		throw new Error(`Unexpected ${method} ${path}`);
 	};
 	const send = (body, id = user.id) =>
-		handle({ issue: { number: 5, body, user: { login: user.login, id } }, api, pluginExists: async (plugin) => plugin === 'dataview', now: NOW, wait: async () => {} });
+		handle({ issue: { number: 5, body, user: { login: user.login, id } }, api, pluginExists: async (plugin) => plugin === 'dataview', knownPlugins: async () => new Set(KNOWN), now: NOW, wait: async () => {} });
 	return { state, send };
 }
 
@@ -169,6 +206,46 @@ test('people can take off their own line and nobody else’s', async () => {
 	assert.deepEqual(state.lines, [lines[1]]);
 	assert.deepEqual(state.patches.map(({ path }) => path), ['/issues/1', '/issues/5']);
 	assert.equal(await send(form({ remove: 'dataview' })), 'refused');
+});
+
+test('saves a loadout, and a new one takes its place', async () => {
+	const { state, send } = fakeGitHub({ conflicts: 2 });
+	assert.equal(await send(loadout()), 'added');
+	assert.deepEqual(state.loadouts, [{ who: 'someone', id: 7, date: TODAY, issue: 5, purpose: 'Meeting notes and a reading log.', plugins: PLUGINS }]);
+	assert.match(state.comments[0], /observatory\.md\/loadouts\/from\/someone /);
+	state.loadouts[0].issue = 4;
+	assert.equal(await send(loadout('dataview\ncalendar\nobsidian-kanban')), 'added');
+	assert.equal(state.loadouts.length, 1);
+	assert.equal(state.loadouts[0].plugins.length, 3);
+	assert.ok(state.patches.some(({ path, title }) => path === '/issues/4' && title === 'Replaced'));
+});
+
+test('refuses loadouts without real plugins or with a bad name for one', async () => {
+	for (const list of ['dataview\ncalendar\nmade-up', `${KNOWN.join('\n')}\nevil.com`]) {
+		const { state, send } = fakeGitHub();
+		assert.equal(await send(loadout(list)), 'refused');
+		assert.equal(state.saves, 0);
+		assert.doesNotMatch(state.comments[0], /evil|made-up/);
+	}
+	const { send } = fakeGitHub({ user: person({ created_at: '2026-12-20T00:00:00Z' }) });
+	assert.equal(await send(loadout()), 'refused');
+});
+
+test('people at System 3 can show a loadout, and it says so', async () => {
+	const { state, send } = fakeGitHub({ user: person({ login: 'DtKav' }) });
+	assert.equal(await send(loadout()), 'added');
+	assert.equal(state.loadouts[0].ours, true);
+});
+
+test('people can take off their loadout, or one plugin of it, and nobody else’s', async () => {
+	const saved = (id, issue) => ({ who: `person-${id}`, id, date: TODAY, issue, plugins: PLUGINS });
+	const { state, send } = fakeGitHub({ loadouts: [saved(7, 1), saved(8, 2)] });
+	assert.equal(await send(form({ remove: 'calendar' })), 'removed');
+	assert.deepEqual(state.loadouts.map(({ plugins }) => plugins.length), [3, 4]);
+	assert.equal(await send(form({ removeLoadout: 'Yes' })), 'removed');
+	assert.deepEqual(state.loadouts, [saved(8, 2)]);
+	assert.ok(state.patches.some(({ path }) => path === '/issues/1'));
+	assert.equal(await send(form({ removeLoadout: 'Yes' })), 'refused');
 });
 
 test('reports stay open for us', async () => {

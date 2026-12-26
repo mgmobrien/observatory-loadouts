@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
 import { test } from 'node:test';
 import { MAX_BODY, MAX_PER_DAY, QUESTIONS, Refusal, addLine, checkAccount, readSubmission, toFile } from './check.mjs';
+import { MOST, remind } from './remind.mjs';
 import { handle } from './run.mjs';
 
 const TODAY = '2026-12-25';
@@ -140,7 +141,7 @@ test('a loadout can’t bring other questions', () => assert.equal(read(`${loado
 
 /** GitHub, as far as run.mjs uses it */
 function fakeGitHub({ user = person(), lines = [], loadouts = [], recent = [], conflicts = 0, broken = false } = {}) {
-	const state = { lines, loadouts, comments: [], patches: [], saves: 0 };
+	const state = { lines, loadouts, comments: [], commented: [], patches: [], saves: 0 };
 	const api = async (path, { method = 'GET', body } = {}) => {
 		if (path.startsWith('/users/')) return user;
 		const [, file] = /^\/contents\/(lines|loadouts)\.json$/.exec(path) ?? [];
@@ -155,13 +156,13 @@ function fakeGitHub({ user = person(), lines = [], loadouts = [], recent = [], c
 			return {};
 		}
 		if (path.startsWith('/issues?')) return recent;
-		if (path.endsWith('/comments')) return void state.comments.push(body.body);
+		if (path.endsWith('/comments')) return void state.comments.push(body.body), void state.commented.push(path);
 		if (method === 'PATCH') return void state.patches.push({ path, ...body });
 		throw new Error(`Unexpected ${method} ${path}`);
 	};
 	const send = (body, id = user.id) =>
 		handle({ issue: { number: 5, body, user: { login: user.login, id } }, api, pluginExists: async (plugin) => plugin === 'dataview', knownPlugins: async () => new Set(KNOWN), now: NOW, wait: async () => {} });
-	return { state, send };
+	return { state, send, api };
 }
 
 test('saves a good line, also when others save at the same time', async () => {
@@ -246,6 +247,24 @@ test('people can take off their loadout, or one plugin of it, and nobody else’
 	assert.deepEqual(state.loadouts, [saved(8, 2)]);
 	assert.ok(state.patches.some(({ path }) => path === '/issues/1'));
 	assert.equal(await send(form({ removeLoadout: 'Yes' })), 'refused');
+});
+
+test('reminds only people who said yes, when it is due, and stops after a few', async () => {
+	assert.equal(read(loadout(LIST, { remind: 'Yes' })).remind, true);
+	assert.equal('remind' in read(loadout(LIST, { remind: 'No' })), false);
+	const saved = (id, more) => ({ who: `Person-${id}`, id, date: '2026-10-01', issue: id, plugins: PLUGINS, ...more });
+	const { state, api } = fakeGitHub({
+		loadouts: [saved(1), saved(2, { remind: true }), saved(3, { remind: true, date: '2026-12-01' }), saved(4, { remind: true, reminded: ['2026-12-20'] })]
+	});
+	const run = (day) => remind({ api, now: new Date(`${day}T12:00:00Z`), wait: async () => {} });
+	await run(TODAY);
+	assert.deepEqual(state.commented, ['/issues/2/comments']);
+	assert.match(state.comments[0], /loadouts\/from\/person-2\)/);
+	await run('2026-12-26');
+	assert.equal(state.comments.length, 1);
+	for (const day of ['2027-03-01', '2027-05-01', '2027-07-01', '2027-09-01']) await run(day);
+	assert.equal(state.commented.filter((path) => path.includes('/2/')).length, MOST);
+	assert.ok(!state.commented.some((path) => path.includes('/1/')));
 });
 
 test('reports stay open for us', async () => {

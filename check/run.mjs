@@ -7,7 +7,7 @@ import { pathToFileURL } from 'node:url';
 import { MAX_PER_DAY, Refusal, addLine, addLoadout, checkAccount, checkPlugins, checkSender, dropPlugin, readSubmission, toFile } from './check.mjs';
 
 const LINES = 'lines.json';
-const LOADOUTS = 'loadouts.json';
+export const LOADOUTS = 'loadouts.json';
 const SITE = 'https://observatory.md';
 const FORMS = 'https://github.com/mgmobrien/observatory-loadouts/issues';
 const ERASE = 'GitHub keeps earlier versions, so [write to us](https://system3.md/contact) if you want those erased too.';
@@ -25,7 +25,7 @@ export function github(token, repository, fetcher = fetch) {
 }
 
 /** Two people can send a line in the same second, so a refused save starts again from the newest file */
-async function change(api, file, message, edit, wait) {
+export async function change(api, file, message, edit, wait) {
 	for (let attempt = 1; ; attempt++) {
 		const { sha } = await api(`/contents/${file}`, { accept: 'application/vnd.github.object+json' });
 		const lines = JSON.parse(await api(`/git/blobs/${sha}`, { accept: 'application/vnd.github.raw+json' }));

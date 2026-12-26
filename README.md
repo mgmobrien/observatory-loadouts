@@ -22,6 +22,8 @@ A program reads the form and answers within a minute or so. It saves good lines 
 - Makers are welcome. Their lines are marked and not counted.
 - System 3 makes Observatory and the plugin Relay. People who work there only add lines about their own plugins, with the same mark. They can show a whole loadout, which says where they work, and its reasons don't go on other plugins' pages.
 
+If you say yes to a reminder, a comment under your loadout asks every two months whether it is still right, at most three times in a row. Nobody else gets one.
+
 We remove spam, attacks on people, private details and fakes. We never remove a line for being negative, and that includes lines about Relay.
 
 Your GitHub name and what you write are public. GitHub keeps earlier versions of everything here, so [write to us](https://system3.md/contact) if you want those erased too.

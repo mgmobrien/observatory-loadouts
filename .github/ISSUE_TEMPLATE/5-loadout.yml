@@ -28,3 +28,10 @@ body:
       label: Which plugins did you stop using?
       description: Written the same way. You can leave it empty, but these help others the most.
       placeholder: "obsidian-kanban (until 2026-05): Bases does what I need"
+  - type: dropdown
+    id: remind
+    attributes:
+      label: Should we remind you to update it?
+      description: We comment here when your loadout is two months old, and GitHub sends you an email.
+      options: ["No", "Yes"]
+      default: 0

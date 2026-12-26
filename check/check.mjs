@@ -33,11 +33,12 @@ export const QUESTIONS = {
 	plugins: 'Which plugins do you use?',
 	purpose: 'What do you use Obsidian for?',
 	stopped: 'Which plugins did you stop using?',
+	remind: 'Should we remind you to update it?',
 	removeLoadout: 'Take your whole loadout off?'
 };
 const FIELDS = new Map(Object.entries(QUESTIONS).map(([field, question]) => [question, field]));
 
-const LOADOUT = ['plugins', 'purpose', 'stopped'];
+const LOADOUT = ['plugins', 'purpose', 'stopped', 'remind'];
 
 export class Refusal extends Error {}
 const refuse = (message) => {
@@ -162,6 +163,7 @@ function readLoadout(answers, today) {
 	if (stopped.some(({ id }) => loadout.plugins.some((plugin) => plugin.id === id)))
 		refuse('A plugin is in both lists. Leave it in the one that is true today.');
 	if (stopped.length) loadout.stopped = stopped;
+	if (/^yes\b/i.test(answers.remind ?? '')) loadout.remind = true;
 	return loadout;
 }
 

@@ -1,0 +1,12 @@
+name: Take my loadout off
+description: Remove your whole loadout and its page.
+title: "Take my loadout off"
+body:
+  - type: dropdown
+    id: remove
+    attributes:
+      label: Take your whole loadout off?
+      options: ["Yes"]
+      default: 0
+    validations:
+      required: true

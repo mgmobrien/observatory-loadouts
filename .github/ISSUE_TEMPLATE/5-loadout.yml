@@ -1,0 +1,37 @@
+name: Show everything I use
+description: Your plugins and why you use them, on a page of your own. Your notes stay private.
+title: "My loadout"
+body:
+  - type: markdown
+    attributes:
+      value: Your GitHub name and what you write will be public, here and on [Observatory](https://observatory.md/loadouts). You can change or remove it at any time.
+  - type: textarea
+    id: plugins
+    attributes:
+      label: Which plugins do you use?
+      description: One id on each line, with a colon and your reason after it where you have one (up to 280 characters, without links or private details). You can also paste your .obsidian/community-plugins.json.
+      placeholder: |
+        dataview (since 2024-03): Lists last month’s meeting notes in one table
+        templater-obsidian: Starts every meeting note with the same questions
+        calendar
+    validations:
+      required: true
+  - type: textarea
+    id: purpose
+    attributes:
+      label: What do you use Obsidian for?
+      description: One sentence, up to 280 characters. You can leave it empty.
+      placeholder: Meeting notes and a reading log.
+  - type: textarea
+    id: stopped
+    attributes:
+      label: Which plugins did you stop using?
+      description: Written the same way. You can leave it empty, but these help others the most.
+      placeholder: "obsidian-kanban (until 2026-05): Bases does what I need"
+  - type: dropdown
+    id: remind
+    attributes:
+      label: Should we remind you to update it?
+      description: We comment here when your loadout is two months old, and GitHub sends you an email.
+      options: ["No", "Yes"]
+      default: 0
